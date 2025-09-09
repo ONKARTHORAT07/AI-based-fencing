@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI-BASED BORDER FENCING SYSTEM WITH AUTONOMOUS SURVEILLANCE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Blurred sky background image (optional, can be removed for pure blue) */
+    .login-bg::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 0;
+      background: url('/images/w-456x267.jpg') center center/cover no-repeat;
+      filter: blur(2px) brightness(1.02) saturate(1.25);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 1;
+      background: linear-gradient(120deg, rgba(255,255,255,0.85) 60%, rgba(187,222,251,0.7) 100%);
+      pointer-events: none;
+    }
+    /* Make overlay lighter on login so background image is clearly visible */
+    .login-bg::after {
+      background: linear-gradient(120deg, rgba(255,255,255,0.04) 50%, rgba(187,222,251,0.04) 100%);
+    }
+    .login-container, .dashboard-container {
+      max-width: 400px;
+      margin: 60px auto;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: saturate(150%) blur(10px);
+      -webkit-backdrop-filter: saturate(150%) blur(10px);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(33,150,243,0.10);
+      padding: 40px 32px 32px 32px;
+      display: none;
+      position: relative;
+      z-index: 2;
+    }
+    /* Slightly larger login container */
+    .login-container {
+      max-width: 540px;
+      padding: 44px 36px 36px 36px;
+    }
+    /* Make login card more see-through on login view */
+    .login-bg .login-container {
+      background: rgba(255,255,255,0.28);
+      backdrop-filter: saturate(150%) blur(8px);
+      -webkit-backdrop-filter: saturate(150%) blur(8px);
+    }
+    
+    .login-container.active {
+      display: block;
+    }
+    .login-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #90caf9 60%, #fff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px auto;
+      box-shadow: 0 2px 8px rgba(33,150,243,0.10);
+    }
+    .login-logo span, .login-logo i {
+      color: #1976d2;
+      font-size: 2.2rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      user-select: none;
+    }
+    .login-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .login-title {
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.8rem;
+      letter-spacing: 0.6px;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.35);
+    }
+    .login-container h2 {
+      margin-bottom: 24px;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.35);
+    }
+    .form-group {
+      position: relative;
+      margin-bottom: 28px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 14px 12px 14px 12px;
+      border: 1.5px solid #90caf9;
+      border-radius: 7px;
+      font-size: 1rem;
+      background: #e3f2fd;
+      color: #1976d2;
+      outline: none;
+      transition: border 0.2s, background 0.2s;
+    }
+    .form-input:focus {
+      border-color: #1976d2;
+      background: #fff;
+    }
+    .form-label {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      color: #90caf9;
+      font-size: 1rem;
+      pointer-events: none;
+      background: transparent;
+      transition: 0.2s;
+      padding: 0 4px;
+    }
+    .form-input:focus + .form-label,
+    .form-input:not(:placeholder-shown) + .form-label {
+      top: -10px;
+      left: 10px;
+      font-size: 0.85rem;
+      color: #1976d2;
+      background: #fff;
+    }
+    .login-container button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(90deg, #90caf9 60%, #fff 100%);
+      color: #1976d2;
+      border: none;
+      border-radius: 7px;
+      font-size: 1.1rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(33,150,243,0.08);
+      transition: background 0.2s, transform 0.2s;
+    }
+    .login-container button:hover {
+      background: linear-gradient(90deg, #fff 60%, #90caf9 100%);
+      color: #1976d2;
+      transform: translateY(-2px) scale(1.03);
+    }
+    #loginError {
+      color: #e53935;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 22px;
+      font-size: 1rem;
+    }
+    /* --- Dashboard Layout --- */
+    .dashboard-outer {
+      display: flex;
+      min-height: 100vh;
+      background: transparent;
+      z-index: 2;
+      position: relative;
+    }
+    .sidebar {
+      width: 270px;
+      background: linear-gradient(135deg, #e3f2fd 80%, #fff 100%);
+      color: #1976d2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 0 0 0;
+      box-shadow: 2px 0 16px rgba(33,150,243,0.08);
+      z-index: 2;
+    }
+    .sidebar-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #90caf9;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(33,150,243,0.10);
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .sidebar-avatar i {
+      color: #1976d2;
+      font-size: 2.2rem;
+    }
+    .sidebar-avatar:hover {
+      box-shadow: 0 6px 24px rgba(33,150,243,0.18);
+      transform: scale(1.05);
+    }
+    .sidebar-user {
+      font-size: 1.2rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .sidebar-role {
+      font-size: 1rem;
+      color: #64b5f6;
+      margin-bottom: 30px;
+    }
+    .logout-btn {
+      background: #e53935;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 24px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 30px;
+      transition: background 0.2s, transform 0.2s;
+      box-shadow: 0 2px 8px rgba(229,57,53,0.10);
+    }
+    .logout-btn:hover {
+      background: #b71c1c;
+      transform: scale(1.05);
+    }
+    .main-content {
+      flex: 1;
+      padding: 0 40px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      z-index: 2;
+    }
+    .dashboard-header {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 10px;
+      letter-spacing: 1.5px;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.35);
+      transition: color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+    .dashboard-header i {
+      color: #e3f2fd;
+      font-size: 2.2rem;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.25));
+    }
+    .dashboard-header:hover {
+      color: #ffffff;
+    }
+    .dashboard-subtitle {
+      text-align: center;
+      color: rgba(255,255,255,0.92);
+      font-size: 1.1rem;
+      margin-bottom: 32px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.35);
+      transition: color 0.2s;
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      margin-bottom: 32px;
+      z-index: 2;
+    }
+    .dashboard-card {
+      background: rgba(255,255,255,0.97);
+      border-radius: 14px;
+      padding: 28px 20px 20px 20px;
+      box-shadow: 0 2px 16px rgba(33,150,243,0.07);
+      text-align: center;
+      transition: transform 0.18s, box-shadow 0.18s, border 0.18s;
+      position: relative;
+      border: 2px solid #e3f2fd;
+      cursor: pointer;
+      color: #1976d2;
+    }
+    .dashboard-card:hover {
+      transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 8px 32px rgba(33,150,243,0.13);
+      border: 2px solid #90caf9;
+    }
+    .dashboard-card .card-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: #1976d2;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+      transition: color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .dashboard-card .card-title i {
+      color: #64b5f6;
+      font-size: 1.1rem;
+    }
+    .dashboard-card:hover .card-title {
+      color: #1565c0;
+    }
+    .dashboard-card img, .dashboard-card video {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+      box-shadow: 0 1px 8px rgba(33,150,243,0.08);
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .dashboard-card img:hover, .dashboard-card video:hover {
+      box-shadow: 0 4px 24px rgba(33,150,243,0.18);
+      transform: scale(1.03);
+    }
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #90caf9 60%, #fff 100%);
+      color: #1976d2;
+      border-radius: 50%;
+      box-shadow: 0 4px 24px rgba(33,150,243,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      cursor: pointer;
+      z-index: 10;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .fab:hover {
+      background: linear-gradient(135deg, #fff 60%, #90caf9 100%);
+      color: #1565c0;
+      transform: scale(1.08);
+    }
+    @media (max-width: 1100px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 800px) {
+      .dashboard-outer {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 20px 20px 0 20px;
+        min-height: 100px;
+      }
+      .sidebar-avatar {
+        margin-bottom: 0;
+      }
+      .main-content {
+        padding: 0 10px;
+      }
+    }
+    @media (max-width: 600px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .login-container, .dashboard-container {
+        max-width: 98vw;
+        padding: 18px 4vw;
+      }
+      .dashboard-header {
+        font-size: 1.3rem;
+        margin: 24px 0 16px 0;
+      }
+      .fab {
+        width: 48px;
+        height: 48px;
+        font-size: 1.5rem;
+        bottom: 16px;
+        right: 16px;
+      }
+    }
+  </style>
+</head>
+<body class="login-bg">
+  <div class="login-container active" id="loginPanel">
+    <div class="login-header">
+      <div class="login-logo"><i class="fa-solid fa-paw"></i></div>
+      <div class="login-title">AI based border fencing</div>
+    </div>
+    <h2>Login to Dashboard</h2>
+    <div class="form-group">
+      <input type="text" id="username" class="form-input" placeholder=" " autocomplete="off" />
+      <label class="form-label" for="username">Username</label>
+    </div>
+    <div class="form-group">
+      <input type="password" id="password" class="form-input" placeholder=" " autocomplete="off" />
+      <label class="form-label" for="password">Password</label>
+    </div>
+    <button onclick="login()">Login</button>
+    <div id="loginError"></div>
+  </div>
+
+  <div class="dashboard-container" id="dashboardPanel" style="display:none; max-width:none; margin:0; padding:0; background:none; box-shadow:none; border-radius:0;">
+    <div class="dashboard-outer">
+      <div class="sidebar">
+        <div class="sidebar-avatar"><i class="fa-solid fa-tree"></i></div>
+        <div class="sidebar-user" id="sidebarUser">USER</div>
+        <div class="sidebar-role">Wildlife Monitor</div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+      <div class="main-content">
+        <!-- Dashboard Banner: AI + Security + Border Fencing + Radar Imagery -->
+        <div style="width:100%;max-width:900px;margin:0 auto 28px auto;position:relative;z-index:3;">
+          <svg viewBox="0 0 900 180" width="100%" height="180" style="display:block;">
+            <!-- Fence silhouette -->
+            <rect x="0" y="140" width="900" height="10" fill="#90caf9"/>
+            <g stroke="#1976d2" stroke-width="4">
+              <line x1="60" y1="140" x2="60" y2="100"/>
+              <line x1="180" y1="140" x2="180" y2="100"/>
+              <line x1="300" y1="140" x2="300" y2="100"/>
+              <line x1="420" y1="140" x2="420" y2="100"/>
+              <line x1="540" y1="140" x2="540" y2="100"/>
+              <line x1="660" y1="140" x2="660" y2="100"/>
+              <line x1="780" y1="140" x2="780" y2="100"/>
+            </g>
+            <!-- Barbed wire -->
+            <polyline points="0,100 60,110 120,90 180,110 240,90 300,110 360,90 420,110 480,90 540,110 600,90 660,110 720,90 780,110 840,90 900,100" fill="none" stroke="#1976d2" stroke-width="2" stroke-dasharray="8,6"/>
+            <!-- AI Brain + Circuits + Camera Lens (center) -->
+            <g>
+              <!-- Brain shape -->
+              <ellipse cx="450" cy="70" rx="54" ry="38" fill="#fff" stroke="#90caf9" stroke-width="3"/>
+              <!-- Circuits -->
+              <g stroke="#64b5f6" stroke-width="2">
+                <line x1="450" y1="70" x2="450" y2="30"/>
+                <line x1="450" y1="70" x2="490" y2="50"/>
+                <line x1="450" y1="70" x2="410" y2="50"/>
+                <line x1="450" y1="70" x2="470" y2="100"/>
+                <line x1="450" y1="70" x2="430" y2="100"/>
+              </g>
+              <!-- Camera lens -->
+              <circle cx="450" cy="70" r="18" fill="#90caf9" stroke="#1976d2" stroke-width="3"/>
+              <circle cx="450" cy="70" r="8" fill="#fff" stroke="#64b5f6" stroke-width="2"/>
+              <circle cx="455" cy="65" r="2.5" fill="#e3f2fd"/>
+            </g>
+            <!-- Satellite/radar imagery style -->
+            <g>
+              <circle cx="700" cy="40" r="32" fill="none" stroke="#64b5f6" stroke-width="2" opacity="0.5"/>
+              <circle cx="700" cy="40" r="20" fill="none" stroke="#64b5f6" stroke-width="2" opacity="0.3"/>
+              <circle cx="700" cy="40" r="8" fill="#64b5f6" opacity="0.2"/>
+              <line x1="700" y1="40" x2="740" y2="10" stroke="#64b5f6" stroke-width="2" opacity="0.5"/>
+              <line x1="700" y1="40" x2="670" y2="10" stroke="#64b5f6" stroke-width="2" opacity="0.5"/>
+            </g>
+          </svg>
+        </div>
+        <div class="dashboard-header">
+          <i class="fa-solid fa-binoculars"></i>
+          AI-BASED BORDER FENCING SYSTEM<br>WITH AUTONOMOUS SURVEILLANCE
+          <i class="fa-solid fa-leaf"></i>
+        </div>
+        <div class="dashboard-subtitle">
+          Smart, Secure, and Autonomous Wildlife Perimeter Monitoring
+        </div>
+        <div class="dashboard-grid">
+          <div class="dashboard-card">
+            <div class="card-title"><i class="fa-solid fa-bell"></i> Alert</div>
+            <div id="alert">-</div>
+          </div>
+          <div class="dashboard-card">
+            <div class="card-title"><i class="fa-solid fa-paw"></i> Motion</div>
+            <div id="motion">-</div>
+          </div>
+          <div class="dashboard-card">
+            <div class="card-title"><i class="fa-solid fa-ruler-vertical"></i> Distance</div>
+            <div id="distance">-</div>
+          </div>
+          <div class="dashboard-card" style="grid-column: span 2;">
+            <div class="card-title"><i class="fa-solid fa-image"></i> Image</div>
+            <img id="img" src="" alt="Image" />
+          </div>
+          <div class="dashboard-card" style="grid-column: span 3;">
+            <div class="card-title"><i class="fa-solid fa-video"></i> Video</div>
+            <video id="video" src="" controls></video>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" title="Add Feature (Coming Soon)"><i class="fa-solid fa-plus"></i></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Simple login (no backend, for demo)
+    function login() {
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value;
+      if(user === 'USER' && pass === 'Root@123') {
+        document.getElementById('loginPanel').classList.remove('active');
+        document.getElementById('dashboardPanel').style.display = 'block';
+        document.getElementById('sidebarUser').innerText = user;
+        document.getElementById('userDisplay').innerText = user;
+        document.getElementById('loginError').innerText = '';
+        document.body.classList.remove('login-bg');
+      } else {
+        document.getElementById('loginError').innerText = 'Invalid username or password';
+      }
+    }
+    function logout() {
+      document.getElementById('dashboardPanel').style.display = 'none';
+      document.getElementById('loginPanel').classList.add('active');
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      document.body.classList.add('login-bg');
+    }
+    // Only connect socket after login
+    let socket;
+    function connectSocket() {
+      socket = io();
+      socket.on('mqtt-data', data => {
+        document.getElementById('alert').innerText = data.alert;
+        document.getElementById('motion').innerText = data.motion;
+        document.getElementById('distance').innerText = data.distance + ' cm';
+        document.getElementById('img').src = data.img;
+        document.getElementById('video').src = data.video;
+      });
+    }
+    // Connect socket after login
+    document.getElementById('loginPanel').addEventListener('keydown', function(e) {
+      if(e.key === 'Enter') login();
+    });
+    // Connect socket when dashboard is shown
+    const observer = new MutationObserver(() => {
+      if(document.getElementById('dashboardPanel').style.display === 'block' && !socket) {
+        connectSocket();
+      }
+    });
+    observer.observe(document.getElementById('dashboardPanel'), { attributes: true });
+  </script>
+</body>
+</html>
